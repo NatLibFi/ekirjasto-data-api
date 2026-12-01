@@ -11,7 +11,7 @@ from lib.database import (
     get_holds_with_edition_data,
     get_reservations_for_identifier,
 )
-from lib.models import Reservation, TokenData
+from lib.models import Reservation, ReservationHistory, TokenData
 from lib.opensearch import get_os_client, get_reservation_events
 
 app = FastAPI(
@@ -91,7 +91,7 @@ def read_reservation_history(
         description="Format: YYYY-MM-DD",
     ),
     token_data: TokenData = Depends(get_token_data),
-) -> list[Reservation]:
+) -> list[ReservationHistory]:
     return get_reservation_events(
         os_client=os_client,
         collection_name=token_data.collection_name,

@@ -135,5 +135,11 @@ class TestReservationHistory(unittest.TestCase):
         # Test title and author fields
         assert first_book["title"] == "Book 1"
         assert first_book["author"] == "Author 1"
+        assert first_book["medium"] == "Book"
+        assert "total_concurrency" not in first_book
         assert second_book["title"] == "Book 2"
         assert second_book["author"] == "Author 2"
+        assert second_book["medium"] == "Audio"
+        assert "total_concurrency" not in second_book
+        assert third_book["medium"] == "Book"
+        assert "total_concurrency" not in third_book
