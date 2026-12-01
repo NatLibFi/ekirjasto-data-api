@@ -41,6 +41,8 @@ class TestActiveReservations(unittest.TestCase):
         output = response.json()
         assert len(output) == 1
         assert output[0]["count"] == 2
+        assert output[0]["medium"] == "Book"
+        assert output[0]["total_concurrency"] == 5
 
     def test_active_reservations_for_collection2(self):
         """
@@ -56,6 +58,10 @@ class TestActiveReservations(unittest.TestCase):
         assert len(output) == 2
         assert output[0]["count"] == 1
         assert output[1]["count"] == 1
+        assert output[0]["medium"] == "Audio"
+        assert output[0]["total_concurrency"] == 4
+        assert output[1]["medium"] == "Book"
+        assert output[1]["total_concurrency"] == 5
 
     def test_active_reservations_for_collection3(self):
         """
@@ -75,6 +81,28 @@ class TestActiveReservationsForLicensePool(unittest.TestCase):
         response = client.get("/active-reservations/123")
         assert response.status_code == 401
         assert response.json().get("detail") == "Not authenticated"
+
+    def test_active_reservations_for_identifier(self):
+        response = client.get(
+            "/active-reservations/111", headers={"Token": "testtoken1"}
+        )
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "count": 2,
+            "identifier": "111",
+            "title": "Test book A Collection 1",
+            "author": "test author 1",
+            "medium": "Book",
+            "total_concurrency": 5,
+        }
+
+    def test_active_reservations_for_identifier_without_queue(self):
+        response = client.get(
+            "/active-reservations/222", headers={"Token": "testtoken1"}
+        )
+
+        assert response.status_code == 404
 
 
 class TestReservationHistory(unittest.TestCase):
