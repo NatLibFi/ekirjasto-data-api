@@ -7,7 +7,6 @@ from lib.database import (
     Base,
     Collection,
     Edition,
-    Hold,
     Identifier,
     IntegrationConfiguration,
     LicensePool,
@@ -37,15 +36,15 @@ TEST_TOKENS = [
 TEST_IDENTIFIERS = [
     {
         "id": 1,
-        "identifier": "test identifier A",
+        "identifier": "111",
     },
     {
         "id": 2,
-        "identifier": "test identifier B",
+        "identifier": "222",
     },
     {
         "id": 3,
-        "identifier": "test identifier C",
+        "identifier": "333",
     },
 ]
 
@@ -55,6 +54,7 @@ TEST_EDITIONS = [
         "permanent_work_id": 1,
         "title": "Test book A Collection 1",
         "author": "test author 1",
+        "medium": "Book",
         "primary_identifier_id": 1,
     },
     {
@@ -62,6 +62,7 @@ TEST_EDITIONS = [
         "permanent_work_id": 2,
         "title": "Test book B Collection 2",
         "author": "test author 2",
+        "medium": "Audio",
         "primary_identifier_id": 2,
     },
     {
@@ -69,6 +70,7 @@ TEST_EDITIONS = [
         "permanent_work_id": 3,
         "title": "Test book C Collection 2",
         "author": "test author 2",  # Same author as book B
+        "medium": "Book",
         "primary_identifier_id": 3,
     },
 ]
@@ -108,35 +110,41 @@ TEST_LICENSE_POOLS = [
         "id": 1,
         "collection_id": 1,
         "presentation_edition_id": 1,
+        "identifier_id": 1,
+        "licenses_owned": 5,
+        "patrons_in_hold_queue": 2,
     },
     {
         "id": 2,
         "collection_id": 2,
         "presentation_edition_id": 2,
+        "identifier_id": 2,
+        "licenses_owned": 4,
+        "patrons_in_hold_queue": 1,
     },
     {
         "id": 3,
         "collection_id": 2,
         "presentation_edition_id": 3,
-    },
-]
-
-TEST_HOLDS = [
-    {
-        "id": 1,
-        "license_pool_id": 1,
-    },
-    {
-        "id": 2,
-        "license_pool_id": 1,
-    },
-    {
-        "id": 3,
-        "license_pool_id": 2,
+        "identifier_id": 3,
+        "licenses_owned": 5,
+        "patrons_in_hold_queue": 1,
     },
     {
         "id": 4,
-        "license_pool_id": 3,
+        "collection_id": 1,
+        "presentation_edition_id": 2,
+        "identifier_id": 2,
+        "licenses_owned": 2,
+        "patrons_in_hold_queue": 0,
+    },
+    {
+        "id": 5,
+        "collection_id": 1,
+        "presentation_edition_id": 3,
+        "identifier_id": 3,
+        "licenses_owned": 0,
+        "patrons_in_hold_queue": 0,
     },
 ]
 
@@ -156,7 +164,6 @@ Base.metadata.create_all(
         IntegrationConfiguration.__table__,
         Collection.__table__,
         LicensePool.__table__,
-        Hold.__table__,
     ],
 )
 
@@ -186,12 +193,13 @@ for items in TEST_IDENTIFIERS:
 
 for items in TEST_EDITIONS:
     clause = text(
-        "INSERT INTO editions (id, permanent_work_id, title, author, primary_identifier_id) VALUES (:id, :permanent_work_id, :title, :author, :primary_identifier_id)"
+        "INSERT INTO editions (id, permanent_work_id, title, author, medium, primary_identifier_id) VALUES (:id, :permanent_work_id, :title, :author, :medium, :primary_identifier_id)"
     ).bindparams(
         id=items["id"],
         permanent_work_id=items["permanent_work_id"],
         title=items["title"],
         author=items["author"],
+        medium=items["medium"],
         primary_identifier_id=items["primary_identifier_id"],
     )
     test_db.execute(clause)
@@ -216,20 +224,14 @@ for items in TEST_COLLECTIONS:
 
 for items in TEST_LICENSE_POOLS:
     clause = text(
-        "INSERT INTO licensepools (id, collection_id, presentation_edition_id) VALUES (:id, :collection_id, :presentation_edition_id)"
+        "INSERT INTO licensepools (id, collection_id, presentation_edition_id, identifier_id, licenses_owned, patrons_in_hold_queue) VALUES (:id, :collection_id, :presentation_edition_id, :identifier_id, :licenses_owned, :patrons_in_hold_queue)"
     ).bindparams(
         id=items["id"],
         collection_id=items["collection_id"],
         presentation_edition_id=items["presentation_edition_id"],
-    )
-    test_db.execute(clause)
-
-for items in TEST_HOLDS:
-    clause = text(
-        "INSERT INTO holds (id, license_pool_id) VALUES (:id, :license_pool_id)"
-    ).bindparams(
-        id=items["id"],
-        license_pool_id=items["license_pool_id"],
+        identifier_id=items["identifier_id"],
+        licenses_owned=items["licenses_owned"],
+        patrons_in_hold_queue=items["patrons_in_hold_queue"],
     )
     test_db.execute(clause)
 

@@ -40,6 +40,7 @@ mock_works_response = {
                     ],
                     "title": "Book 1",
                     "author": "Author 1",
+                    "medium": "Book",
                 }
             },
             {
@@ -52,6 +53,7 @@ mock_works_response = {
                     ],
                     "title": "Book 2",
                     "author": "Author 2",
+                    "medium": "Audio",
                 }
             },
             {
@@ -64,6 +66,7 @@ mock_works_response = {
                     ],
                     "title": "Book 3",
                     "author": "Author 2",
+                    "medium": "Book",
                 }
             },
         ],

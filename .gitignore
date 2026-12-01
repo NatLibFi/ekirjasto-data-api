@@ -32,3 +32,5 @@ archive.zip
 
 # misc
 .env
+.venv
+venv
