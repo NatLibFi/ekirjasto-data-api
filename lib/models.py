@@ -6,6 +6,16 @@ class Reservation(BaseModel):
     identifier: str
     title: str
     author: str
+    medium: str | None
+    total_concurrency: int
+
+
+class ReservationHistory(BaseModel):
+    count: int
+    identifier: str
+    title: str
+    author: str
+    medium: str | None
 
 
 class TokenData(BaseModel):

@@ -3,7 +3,7 @@ from fastapi import HTTPException
 from opensearchpy import OpenSearch
 
 from config import settings
-from lib.models import Reservation
+from lib.models import ReservationHistory
 
 use_ssl = settings.OPENSEARCH_URL.startswith("https://")
 
@@ -82,6 +82,7 @@ def get_reservation_events(
         "identifiers",
         "title",
         "author",
+        "medium",
     ]
     BATCH_SIZE = 10000
     works_map = {}
@@ -113,11 +114,12 @@ def get_reservation_events(
 
     def make_reservation_info(bucket):
         work = works_map.get(bucket.get("key"), {})
-        return Reservation(
+        return ReservationHistory(
             identifier=bucket.get("key"),
             title=work.get("title", ""),
             author=work.get("author", ""),
             count=bucket.get("doc_count"),
+            medium=work.get("medium"),
         )
 
     data = [make_reservation_info(bucket) for bucket in identifier_buckets]

@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy import create_engine, ForeignKey, String, func
+from sqlalchemy import create_engine, ForeignKey, Integer, String, func
 from sqlalchemy.orm import (
     sessionmaker,
     relationship,
@@ -49,6 +49,7 @@ class Edition(Base):
     permanent_work_id: Mapped[str] = mapped_column(String)
     title: Mapped[str] = mapped_column(String)
     author: Mapped[str] = mapped_column(String)
+    medium: Mapped[str | None] = mapped_column(String, nullable=True)
     primary_identifier_id: Mapped[int] = mapped_column(ForeignKey("identifiers.id"))
 
 
@@ -75,16 +76,11 @@ class LicensePool(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     presentation_edition_id: Mapped[int] = mapped_column(ForeignKey("editions.id"))
     presentation: Mapped["Edition"] = relationship()
+    identifier_id: Mapped[int] = mapped_column(ForeignKey("identifiers.id"))
     collection_id: Mapped[int] = mapped_column(ForeignKey("collections.id"))
     collection: Mapped["Collection"] = relationship()
-
-
-class Hold(Base):
-    __tablename__ = "holds"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    license_pool_id: Mapped[int] = mapped_column(ForeignKey("licensepools.id"))
-    license_pool: Mapped["LicensePool"] = relationship()
+    licenses_owned: Mapped[int] = mapped_column(Integer, default=0)
+    patrons_in_hold_queue: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class ApiToken(Base):
@@ -144,22 +140,22 @@ def get_holds_with_edition_data(db: Session, collection_id: int):
     if not collection_id:
         raise HTTPException(status_code=404, detail="Invalid collection configuration")
 
-    query = (
+    results = (
         db.query(
-            func.count(Hold.id).label("active_holds"),
+            func.coalesce(LicensePool.patrons_in_hold_queue, 0).label("active_holds"),
             Identifier.identifier,
             Edition.title,
             Edition.author,
+            Edition.medium,
+            func.coalesce(LicensePool.licenses_owned, 0).label("total_concurrency"),
         )
-        .join(LicensePool, Hold.license_pool_id == LicensePool.id)
         .join(Edition, LicensePool.presentation_edition_id == Edition.id)
-        .join(Identifier, Edition.primary_identifier_id == Identifier.id)
+        .join(Identifier, LicensePool.identifier_id == Identifier.id)
         .filter(LicensePool.collection_id == collection_id)
-        .group_by(Identifier.identifier, Edition.title, Edition.author)
+        .filter(LicensePool.patrons_in_hold_queue > 0)
         .order_by(Identifier.identifier)
+        .all()
     )
-
-    results = query.all()
 
     holds_with_edition_data = [
         Reservation(
@@ -167,8 +163,10 @@ def get_holds_with_edition_data(db: Session, collection_id: int):
             identifier=identifier,
             title=title,
             author=author,
+            medium=medium,
+            total_concurrency=total_concurrency,
         )
-        for active_holds, identifier, title, author in results
+        for active_holds, identifier, title, author, medium, total_concurrency in results
     ]
 
     return holds_with_edition_data
@@ -189,22 +187,22 @@ def get_reservations_for_identifier(db: Session, identifier: str, collection_id:
     if not collection_id:
         raise HTTPException(status_code=404, detail="Invalid collection configuration")
 
-    query = (
+    result = (
         db.query(
-            func.count(Hold.id).label("active_holds"),
+            func.coalesce(LicensePool.patrons_in_hold_queue, 0).label("active_holds"),
             Identifier.identifier,
             Edition.title,
             Edition.author,
+            Edition.medium,
+            func.coalesce(LicensePool.licenses_owned, 0).label("total_concurrency"),
         )
-        .join(LicensePool, Hold.license_pool_id == LicensePool.id)
         .join(Edition, LicensePool.presentation_edition_id == Edition.id)
-        .join(Identifier, Edition.primary_identifier_id == Identifier.id)
+        .join(Identifier, LicensePool.identifier_id == Identifier.id)
         .filter(Identifier.identifier == identifier)
         .filter(LicensePool.collection_id == collection_id)
-        .group_by(Identifier.identifier, Edition.title, Edition.author)
+        .filter(LicensePool.patrons_in_hold_queue > 0)
+        .first()
     )
-
-    result = query.first()
 
     if not result:
         raise HTTPException(
@@ -216,4 +214,6 @@ def get_reservations_for_identifier(db: Session, identifier: str, collection_id:
         identifier=result.identifier,
         title=result.title,
         author=result.author,
+        medium=result.medium,
+        total_concurrency=result.total_concurrency,
     )
